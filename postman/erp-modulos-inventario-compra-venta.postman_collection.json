@@ -1,0 +1,321 @@
+{
+  "info": {
+    "name": "ERP Modulos - Inventario Compra Venta",
+    "_postman_id": "8c66d7db-7e03-4d5a-9d4f-erp-topicos-modulos",
+    "description": "Coleccion para validar inventario, compra y venta en secuencia.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "tenantId",
+      "value": "1"
+    },
+    {
+      "key": "clienteId",
+      "value": ""
+    },
+    {
+      "key": "productoId",
+      "value": ""
+    },
+    {
+      "key": "stockAntesCompra",
+      "value": ""
+    },
+    {
+      "key": "stockDespuesCompra",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1 - Crear Cliente",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ts = Date.now().toString();",
+              "pm.collectionVariables.set('clienteNombre', 'ClientePostman-' + ts);",
+              "pm.collectionVariables.set('clienteCi', ('C' + ts).slice(0, 15));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "pm.test('Guarda clienteId', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property('id');",
+              "  pm.collectionVariables.set('clienteId', String(body.id));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"{{clienteNombre}}\",\n  \"ci\": \"{{clienteCi}}\",\n  \"tenant\": {{tenantId}}\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/cliente/api/cliente/clientes/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "cliente",
+            "api",
+            "cliente",
+            "clientes",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "2 - Crear Producto",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ts = Date.now().toString();",
+              "pm.collectionVariables.set('productoNombre', 'ProductoPostman-' + ts);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "pm.test('Guarda productoId y stock inicial', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property('id');",
+              "  pm.collectionVariables.set('productoId', String(body.id));",
+              "  pm.collectionVariables.set('stockAntesCompra', String(body.stock_actual));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"{{productoNombre}}\",\n  \"precio_venta\": 12.50,\n  \"stock_actual\": 3,\n  \"tenant\": {{tenantId}}\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/inventario/api/inventario/productos/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "inventario",
+            "api",
+            "inventario",
+            "productos",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "3 - Crear Compra",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "pm.test('Respuesta de compra contiene id', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property('id');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"proveedor\": \"ProveedorPostman\",\n  \"total\": 25.00,\n  \"tenant\": {{tenantId}},\n  \"detalles\": [\n    {\n      \"producto\": {{productoId}},\n      \"cantidad\": 2,\n      \"precioCompra\": 12.50\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/compra/api/compra/compraCreate/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "compra",
+            "api",
+            "compra",
+            "compraCreate",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "4 - Verificar Stock Post Compra",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Stock aumenta en 2', function () {",
+              "  const body = pm.response.json();",
+              "  const antes = Number(pm.collectionVariables.get('stockAntesCompra'));",
+              "  pm.expect(body.stock_actual).to.eql(antes + 2);",
+              "  pm.collectionVariables.set('stockDespuesCompra', String(body.stock_actual));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/inventario/api/inventario/productos/{{productoId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "inventario",
+            "api",
+            "inventario",
+            "productos",
+            "{{productoId}}",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "5 - Crear Venta",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "pm.test('Respuesta de venta contiene id', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property('id');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cliente\": {{clienteId}},\n  \"total\": 12.50,\n  \"tenant\": {{tenantId}},\n  \"detalles\": [\n    {\n      \"producto\": {{productoId}},\n      \"cantidad\": 1,\n      \"precioVenta\": 12.50\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/venta/api/venta/ventas/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "venta",
+            "api",
+            "venta",
+            "ventas",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "6 - Verificar Stock Post Venta",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Stock disminuye en 1', function () {",
+              "  const body = pm.response.json();",
+              "  const despuesCompra = Number(pm.collectionVariables.get('stockDespuesCompra'));",
+              "  pm.expect(body.stock_actual).to.eql(despuesCompra - 1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/inventario/api/inventario/productos/{{productoId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "inventario",
+            "api",
+            "inventario",
+            "productos",
+            "{{productoId}}",
+            ""
+          ]
+        }
+      }
+    }
+  ]
+}

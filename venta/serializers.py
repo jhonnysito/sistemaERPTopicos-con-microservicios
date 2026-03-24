@@ -6,6 +6,10 @@ class DetalleVentaSerializer(serializers.ModelSerializer):
     class Meta:
         model = DetalleVenta
         fields = '__all__'
+        extra_kwargs = {
+            'venta': {'required': False},
+            'tenant': {'required': False}
+        }
 
 class VentaSerializer(serializers.ModelSerializer):
     detalles = DetalleVentaSerializer(many=True)
@@ -24,7 +28,7 @@ class VentaSerializer(serializers.ModelSerializer):
             producto.stock_actual -= detalle_data['cantidad']
             producto.save()
 
-            # Crear detalle
-            DetalleVenta.objects.create(venta=venta, **detalle_data)
+            # Crear detalle con tenant heredado de la venta
+            DetalleVenta.objects.create(venta=venta, tenant=venta.tenant, **detalle_data)
 
         return venta
